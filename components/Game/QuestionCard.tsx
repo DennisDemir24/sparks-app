@@ -20,6 +20,8 @@ import { Artwork, Cover } from '../UI/Artwork'
 import { Button } from '../UI/Controls'
 import { colors, fonts, tints } from '../UI/theme'
 
+const cardEntrance = FadeInUp.duration(190)
+
 type Props = {
   cover?: Cover
   color?: Category
@@ -90,45 +92,47 @@ export function QuestionCard({
       <View style={styles.stack}>
         {index + 2 < total && <View style={[styles.layer, styles.bottom]} />}
         {!last && <View style={styles.layer} />}
-        <GestureDetector gesture={pan} touchAction='pan-y'>
-          <Animated.View entering={reduced ? undefined : FadeInUp.duration(190)} style={drag}>
-            <LinearGradient colors={tints[color]} style={[styles.card, { minHeight: cardHeight }]}>
-              <View style={styles.top}>
-                <Text style={styles.count}>
-                  {index + 1} / {total}
-                </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <ShareCard light question={question} cover={cover} color={color} />
-                  <Pressable
-                    accessibilityRole='button'
-                    accessibilityState={{ selected: saved }}
-                    accessibilityLabel={i18n.t(saved ? 'remove' : 'save')}
-                    onPress={() => {
-                      tick()
-                      toggle(question.id)
-                    }}
-                    style={({ pressed }) => [styles.heart, pressed && { opacity: 0.6 }]}
-                  >
-                    <Ionicons
-                      name={saved ? 'heart' : 'heart-outline'}
-                      color={saved ? '#AF153F' : colors.ink}
-                      size={26}
-                    />
-                  </Pressable>
+        <Animated.View entering={reduced ? undefined : cardEntrance}>
+          <GestureDetector gesture={pan} touchAction='pan-y'>
+            <Animated.View style={drag}>
+              <LinearGradient colors={tints[color]} style={[styles.card, { minHeight: cardHeight }]}>
+                <View style={styles.top}>
+                  <Text style={styles.count}>
+                    {index + 1} / {total}
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ShareCard light question={question} cover={cover} color={color} />
+                    <Pressable
+                      accessibilityRole='button'
+                      accessibilityState={{ selected: saved }}
+                      accessibilityLabel={i18n.t(saved ? 'remove' : 'save')}
+                      onPress={() => {
+                        tick()
+                        toggle(question.id)
+                      }}
+                      style={({ pressed }) => [styles.heart, pressed && { opacity: 0.6 }]}
+                    >
+                      <Ionicons
+                        name={saved ? 'heart' : 'heart-outline'}
+                        color={saved ? '#AF153F' : colors.ink}
+                        size={26}
+                      />
+                    </Pressable>
+                  </View>
                 </View>
-              </View>
-              <View style={styles.inner}>
-                <Artwork id={cover} size={cardHeight * 0.245} />
-                <Text
-                  accessibilityLiveRegion='polite'
-                  style={[styles.text, { fontSize: width < 380 ? 24 : width < 470 ? 28 : 33 }]}
-                >
-                  {cardText(question)}
-                </Text>
-              </View>
-            </LinearGradient>
-          </Animated.View>
-        </GestureDetector>
+                <View style={styles.inner}>
+                  <Artwork id={cover} size={cardHeight * 0.245} />
+                  <Text
+                    accessibilityLiveRegion='polite'
+                    style={[styles.text, { fontSize: width < 380 ? 24 : width < 470 ? 28 : 33 }]}
+                  >
+                    {cardText(question)}
+                  </Text>
+                </View>
+              </LinearGradient>
+            </Animated.View>
+          </GestureDetector>
+        </Animated.View>
       </View>
       <View style={styles.controls}>
         <Button
