@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import type { Offer, StoreId } from '@/data/access'
 import { visiblePremiumDecks } from '@/data/premium'
 import { useSparks } from '@/hooks/useSparks'
+import type { DismissMethod, OfferChoice, PaywallEntry, PaywallSession } from '@/services/paywall'
 import { Artwork, Spark } from '../UI/Artwork'
 import { Button } from '../UI/Controls'
 import { colors, fonts, tints } from '../UI/theme'
@@ -35,13 +36,14 @@ const lifetimePrice = 149
 
 export function PaywallButton({
   deck,
-  afterPreview = false,
+  entry,
 }: {
   deck?: Offer
-  afterPreview?: boolean
+  entry: PaywallEntry
 }) {
-  const { i18n, tick } = useSparks()
-  const [open, setOpen] = useState(afterPreview)
+  const { i18n, tick, openPaywall } = useSparks()
+  const afterPreview = entry.source === 'preview_completed'
+  const [session, setSession] = useState(() => (afterPreview ? openPaywall(entry) : null))
   return (
     <>
       <Button
@@ -50,10 +52,23 @@ export function PaywallButton({
         primary={afterPreview}
         onPress={() => {
           tick()
-          setOpen(true)
+          setSession(
+            openPaywall(
+              entry.source === 'preview_completed'
+                ? { source: 'preview_reopened', round: entry.round }
+                : entry,
+            ),
+          )
         }}
       />
-      {open && <Paywall deck={deck} afterPreview={afterPreview} dismiss={() => setOpen(false)} />}
+      {session && (
+        <Paywall
+          deck={deck}
+          session={session}
+          afterPreview={afterPreview}
+          dismiss={() => setSession(null)}
+        />
+      )}
     </>
   )
 }
@@ -88,15 +103,21 @@ function DeckFan({ deck }: { deck?: Offer }) {
 
 export function Paywall({
   deck,
+  session,
   afterPreview = false,
   dismiss,
 }: {
   deck?: Offer
+  session: PaywallSession
   afterPreview?: boolean
   dismiss: () => void
 }) {
   const { i18n, settings, tick, tryPlan } = useSparks()
-  const [selected, setSelected] = useState<'deck' | 'lifetime'>('lifetime')
+  const [selected, setSelected] = useState<OfferChoice>('lifetime')
+  function close(method: DismissMethod | 'test') {
+    session.close(method)
+    dismiss()
+  }
   const reduced = useReducedMotion()
   const { width, height, fontScale } = useWindowDimensions()
   const compact = width < 360 || fontScale > 1.2
@@ -128,7 +149,8 @@ export function Paywall({
       visible
       transparent
       animationType={reduced || settings.reduced ? 'none' : 'fade'}
-      onRequestClose={dismiss}
+      onShow={session.show}
+      onRequestClose={() => close('system')}
     >
       <SafeAreaView style={styles.backdrop}>
         <LinearGradient
@@ -143,7 +165,7 @@ export function Paywall({
                 Sparks<Text style={styles.plus}>+</Text>
               </Text>
             </View>
-            <Button icon='close' iconOnly label={i18n.t('close')} onPress={dismiss} />
+            <Button icon='close' iconOnly label={i18n.t('close')} onPress={() => close('close')} />
           </View>
           <ScrollView contentContainerStyle={[styles.content, compact && styles.compact]}>
             <DeckFan deck={deck} />
@@ -174,6 +196,7 @@ export function Paywall({
                     accessibilityLabel={[plan.name, plan.description, amount].join(', ')}
                     onPress={() => {
                       tick()
+                      session.select(plan.id)
                       setSelected(plan.id)
                     }}
                     style={({ pressed }) => [
@@ -218,14 +241,14 @@ export function Paywall({
                   icon='flask-outline'
                   label={i18n.t('plan.try')}
                   onPress={() => {
-                    dismiss()
+                    close('test')
                     tryPlan(selected === 'deck' && deck ? deck.id : 'plus')
                   }}
                 />
                 <Text style={styles.notice}>{i18n.t('plan.temporary')}</Text>
               </View>
             )}
-            <Pressable accessibilityRole='button' onPress={dismiss} style={styles.later}>
+            <Pressable accessibilityRole='button' onPress={() => close('later')} style={styles.later}>
               <Text style={styles.laterText}>{i18n.t('paywall.later')}</Text>
             </Pressable>
           </ScrollView>

@@ -96,7 +96,7 @@ export function saveRound(player: Player, round: Round, day: number, starting = 
     ...player,
     activity,
     history: [
-      { ...round, played: [...played] },
+      { ...round, gameKey: previous?.gameKey ?? round.gameKey, played: [...played] },
       ...player.history.filter((r) => r.id !== round.id),
     ],
   }

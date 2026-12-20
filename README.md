@@ -43,9 +43,41 @@ Use a separate EU production project and repeat the IP check. Set `EXPO_PUBLIC_P
 
 ### What gets sent
 
-Phase 1 uses the [PostHog Capture API](https://posthog.com/docs/api/capture) directly. Sparks sends at most one `app_opened` per app launch or page load, on restoring consent or first opting in. Returning from the background does not count as another launch. Events contain a random installation ID, platform and build environment, with person processing and GeoIP enrichment disabled. Network requests still expose the connection IP to PostHog. There is no screen recording, automatic interaction tracking or gameplay data. Failed requests are dropped.
+Sparks uses the [PostHog Capture API](https://posthog.com/docs/api/capture) directly. **Phase 3 requires a fresh opt-in** because earlier versions did not cover interactions with upgrade offers. Events include a random installation ID, platform and build environment. Person processing, GeoIP enrichment, automatic interaction capture and screen recordings are disabled. The network connection still exposes the connection IP to PostHog. Failed requests are dropped.
 
-Opting out or resetting Sparks cancels any pending request and clears the local analytics ID. Events already received by PostHog remain subject to the project's retention settings. Clearing game history leaves the preference unchanged.
+| Event | When it fires |
+|---|---|
+| `app_opened` | Once per app launch or page load after restoring consent or first opting in |
+| `game_started` | A new round is dealt, including restarts and replays. Resuming a game skips this event. |
+| `game_replayed` | A new round actually starts through the end screen's replay action. This is a subset of starts. |
+| `card_advanced` | A player advances past a distinct card for the first time in that round |
+| `game_completed` | A player advances past the final card |
+| `daily_spark_played` | The player marks the Daily Spark complete, once per local day |
+| `card_favorited` | A player adds a favorite. Removals and 18+ cards are excluded. |
+| `custom_deck_created` | A new custom deck or a copy is saved. Edits are excluded. |
+
+Gameplay events include `language` and `is_trial`. Filter out `is_trial=true` to exclude temporary plan tests. Round events include `deck`, `game_length` (actual cards dealt), `access_type` (free, single_deck or plus) and `is_preview`. Card and completion events also include the cumulative `cards_played` for that round. A random local seed groups events by `game_id` across resumes, including app reloads. Rounds started before opt-in may have no game ID. Use starts grouped by deck for popularity and match starts to completions by game ID for completion rates.
+
+The app excludes 18+ decks and rounds containing built-in 18+ cards. Custom decks and favorites use generic labels. No names, question text, answers, card IDs, custom deck IDs or card order are sent. Opting out or resetting Sparks cancels pending requests and removes the installation ID. Opting back in changes the installation ID and the game IDs sent for resumed games. Events already received by PostHog remain subject to the project's retention settings. Clearing game history leaves the preference unchanged.
+
+To check a Quick game in Activity, play all 10 Icebreakers cards. Expect one start, 10 advances and one completion with the same game ID. Going back and advancing again should leave the count unchanged. Choose replay and start another game to see a new game ID with both a start and a replay.
+
+### Preview and paywall analytics
+
+| Event | When it fires |
+|---|---|
+| `preview_started` | A player starts or replays a free premium sample |
+| `preview_completed` | A player advances past the final preview card |
+| `locked_feature_tapped` | A player taps a locked length, full deck unlock, or creation or duplication at the custom deck limit |
+| `paywall_viewed` | The upgrade screen appears, once per opening |
+| `offer_selected` | A player taps an offer explicitly. Consecutive taps on the same option count once. |
+| `paywall_dismissed` | A player uses the close icon, the later button or system back |
+
+Preview starts and completions also count as game starts and completions. Match them by `game_id` and avoid summing the two event types. After a preview, the automatic paywall has `source=preview_completed`. Reopening it has `source=preview_reopened` with the same game ID and a fresh `paywall_id`. Other sources include `preview_picker`, `game_completed`, `profile`, `locked_length`, `unlock_deck`, `custom_create`, `custom_duplicate` and `custom_editor`. The `feature` field identifies the restriction when one triggered the paywall.
+
+Use distinct `paywall_id` values to count openings and the proportion with a selection. The `offer` field is `deck` or `lifetime`. The default Lifetime highlight alone produces no selection. Dismissals include `method` (close, later or system) and `last_offer` (none if untouched). Development test unlocks produce no dismissal or purchase event. Use `environment=production` for release metrics. Checkout remains disabled.
+
+To verify, finish a Couples preview, tap the single-deck offer, close the paywall, then reopen it. Expect one preview completion, two views, one selection and one dismissal before closing the second view. Paywall events follow the same 18+ exclusions as gameplay.
 
 ## Get a fresh project
 

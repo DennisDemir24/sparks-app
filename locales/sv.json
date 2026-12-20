@@ -131,7 +131,7 @@
   "hideAdult": "Dölj 18+ innehåll",
   "device": "På den här enheten",
   "analyticsTitle": "Hjälp oss förbättra Sparks",
-  "analyticsInfo": "Dela när du öppnar Sparks, vilken plattform du använder och ett slumpmässigt installations-id med PostHog i EU. När du stänger av delningen tas id:t bort från enheten.",
+  "analyticsInfo": "Dela statistik med PostHog i EU om appstarter, spel, kortlekar du väljer och skapar, dagens fråga, favoriter och förhandsvisningar. Vi delar också hur du använder låsta funktioner och vilka erbjudanden du ser och väljer. Plattform, språk och slumpmässiga id:n ingår. Namn, korttexter, svar och 18+-kortlekar förblir privata. Stäng av för att sluta dela och radera ditt installations-id.",
   "analyticsPreview": "Lokalt test. Inga uppgifter skickas. Du behöver godkänna delning på nytt när PostHog är anslutet.",
   "analyticsError": "Det gick inte att bekräfta ditt sparade val. Delningen är pausad under den här sessionen.",
   "analyticsDisable": "Stäng av och radera id",

@@ -1,5 +1,7 @@
 import { useReminders } from './useReminders'
 import { useAnalytics } from './useAnalytics'
+import { eligibleDeck, isAdultCard, type GameplayAction, type RoundAction } from '@/services/gameplay'
+import type { PaywallEntry, PaywallSession } from '@/services/paywall'
 import { cardText } from '@/locales/cardText'
 import { Question } from '@/data/questions'
 import { Activity, finishDaily, localDay, saveRound, milestones, Milestone } from '@/data/activity'
@@ -41,6 +43,7 @@ const Sparks = createContext<{
   canCreateDeck: boolean
   settings: Settings
   analytics: ReturnType<typeof useAnalytics>
+  openPaywall: (entry: PaywallEntry) => PaywallSession
   reminderError: string
   activity: Activity
   date: Date
@@ -54,7 +57,7 @@ const Sparks = createContext<{
   deleteDeck: (id: CustomDeck['id']) => void
   update: (patch: Partial<Settings>) => void
   toggle: (id: number) => void
-  save: (round: Round, starting?: boolean) => void
+  save: (round: Round, action?: RoundAction) => void
   forget: () => void
   reset: () => void
   tick: (success?: boolean) => void
@@ -153,37 +156,58 @@ export function SparksProvider({ children }: PropsWithChildren) {
     access.plan === 'free' ? player?.settings : undefined,
     disableReminder,
   )
-  const save = useCallback(
-    (round: Round, starting = false) => {
-      const state = current.current
-      commit(saveRound(state, round, localDay(), starting))
-    },
-    [commit],
-  )
+  function track(input: GameplayAction) {
+    analytics.gameplay(input, {
+      access,
+      language: current.current.settings.language,
+      trial: !!beforeTrial.current,
+    })
+  }
+  function save(round: Round, action: RoundAction = 'move') {
+    const state = current.current
+    const starting = action !== 'move'
+    const saved = starting && eligibleDeck(round, access)
+      ? { ...round, gameKey: analytics.newGameKey() }
+      : round
+    const next = saveRound(state, saved, localDay(), starting)
+    commit(next)
+    track({
+      type: 'round',
+      action,
+      round: next.history[0],
+      before: state.activity,
+      after: next.activity,
+    })
+  }
   function changeDeck(id: CustomDeck['id'], next?: CustomDeck) {
     const state = current.current
     if (next && !canSaveDeck(access, state.custom, next)) return false
     const others = state.custom.filter((d) => d.id !== id)
     const custom = next ? [next, ...others] : others
     // Reconcile progress and favorites if cards were removed or the deck was deleted.
-    const activity =
-      next && others.length === state.custom.length
-        ? { ...state.activity, created: state.activity.created + 1 }
-        : state.activity
-    commit(restorePlayer({ ...state, custom, activity }, defaults, access))
+    const creating = !!next && others.length === state.custom.length
+    const activity = creating
+      ? { ...state.activity, created: state.activity.created + 1 }
+      : state.activity
+    const restored = restorePlayer({ ...state, custom, activity }, defaults, access)
+    commit(restored)
+    if (creating && restored.custom.some((d) => d.id === id)) {
+      track({ type: 'create' })
+    }
     return true
   }
   function toggle(id: number) {
     const state = current.current
     const saved = state.favorites
+    const removing = saved.includes(id)
     if (
       id > 0 &&
-      !saved.includes(id) &&
+      !removing &&
       !access.allowed.has(id) &&
       !state.custom.some((deck) => deck.cards.some((q) => q.id === id))
     )
       return
-    const favorites = saved.includes(id) ? saved.filter((k) => k !== id) : [id, ...saved]
+    const favorites = removing ? saved.filter((k) => k !== id) : [id, ...saved]
     commit({
       ...state,
       favorites,
@@ -192,6 +216,7 @@ export function SparksProvider({ children }: PropsWithChildren) {
         peakFavorites: Math.max(state.activity.peakFavorites, favorites.length),
       },
     })
+    if (!removing && !isAdultCard(id, access)) track({ type: 'favorite' })
   }
   function update(patch: Partial<Settings>) {
     const state = current.current
@@ -230,6 +255,11 @@ export function SparksProvider({ children }: PropsWithChildren) {
         canCreateDeck: canCreate(access, player.custom),
         settings,
         analytics,
+        openPaywall: (entry) => analytics.paywall(entry, {
+          access,
+          language: settings.language,
+          trial: __DEV__ && access.plan !== 'free',
+        }),
         reminderError,
         date,
         activity: player.activity,
@@ -239,7 +269,10 @@ export function SparksProvider({ children }: PropsWithChildren) {
             : cardText(q, settings.language),
         completeDaily: (category) => {
           const state = current.current
-          commit({ ...state, activity: finishDaily(state.activity, localDay(date), category) })
+          const activity = finishDaily(state.activity, localDay(date), category)
+          if (activity === state.activity) return
+          commit({ ...state, activity })
+          track({ type: 'daily' })
         },
         ...visibleLibrary(player, access),
         update,

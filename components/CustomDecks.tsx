@@ -9,10 +9,11 @@ import { Button } from './UI/Controls'
 import { Confirm } from './UI/Confirm'
 import { colors, fonts, tints } from './UI/theme'
 import { Paywall } from './Game/Paywall'
+import type { PaywallSession } from '@/services/paywall'
 
 export function CustomDecks() {
-  const { i18n, custom, putDeck, deleteDeck, tick, rounds, canCreateDeck } = useSparks()
-  const [showPlans, setShowPlans] = useState(false)
+  const { i18n, custom, putDeck, deleteDeck, tick, rounds, canCreateDeck, openPaywall } = useSparks()
+  const [session, setSession] = useState<PaywallSession | null>(null)
   const [removing, setRemoving] = useState<CustomDeck | null>(null)
   const router = useRouter()
   return (
@@ -26,7 +27,10 @@ export function CustomDecks() {
             primary
             icon={canCreateDeck ? 'add' : 'lock-closed'}
             label={i18n.t(canCreateDeck ? 'newDeck' : 'plan.moreDecks')}
-            onPress={() => (canCreateDeck ? router.push('/deck') : setShowPlans(true))}
+            onPress={() => {
+              if (canCreateDeck) router.push('/deck')
+              else setSession(openPaywall({ source: 'custom_create' }))
+            }}
           />
         }
         ListEmptyComponent={
@@ -76,7 +80,8 @@ export function CustomDecks() {
                   onPress={() => {
                     tick()
                     if (!canCreateDeck || !putDeck(copyDeck(d, i18n.t('copy') + ' ' + d.name))) {
-                      setShowPlans(true)
+                      const adult = d.cards.some((q) => q.category === 'erotic')
+                      setSession(openPaywall({ source: adult ? 'private' : 'custom_duplicate' }))
                     }
                   }}
                 />
@@ -91,7 +96,7 @@ export function CustomDecks() {
           )
         }}
       />
-      {showPlans && <Paywall dismiss={() => setShowPlans(false)} />}
+      {session && <Paywall session={session} dismiss={() => setSession(null)} />}
       {removing && (
         <Confirm
           label={i18n.t('removeDeck')}

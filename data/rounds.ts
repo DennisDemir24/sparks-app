@@ -47,6 +47,7 @@ export function restoreRound(round: Round): Round {
   const order = round.order.slice(start, start + maxRoundSize)
   return {
     id: round.id,
+    gameKey: typeof round.gameKey === 'string' ? round.gameKey : undefined,
     index: round.index - start,
     order,
     played: Array.isArray(round.played) ? round.played.filter((id) => order.includes(id)) : undefined,

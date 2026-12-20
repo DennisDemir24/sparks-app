@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { DeckId, Round } from '@/data/progress'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import type { RoundAction } from '@/services/gameplay'
 import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { offerFor, startRound } from '@/data/access'
@@ -84,14 +85,16 @@ function Session({ id, source }: { id: DeckId; source: Question[] }) {
     />
   )
 
-  function apply(next: Round, starting = false) {
+  const replay = useRef(false)
+  function apply(next: Round, action: RoundAction = 'move') {
     setRound(next)
-    save(next, starting)
+    save(next, action)
   }
 
   function start(count: number) {
     tick()
-    apply(startRound(access, id, source, count, previous), true)
+    apply(startRound(access, id, source, count, previous), replay.current ? 'replay' : 'start')
+    replay.current = false
     if (restart) router.setParams({ restart: undefined })
   }
 
@@ -119,6 +122,7 @@ function Session({ id, source }: { id: DeckId; source: Question[] }) {
             id={id}
             title={title}
             available={source.length}
+            hasAdultCards={source.some((card) => card.category === 'erotic')}
             cover={premium?.id ?? cover}
             color={personal?.color ?? premium?.category ?? cover}
             start={start}
@@ -143,11 +147,17 @@ function Session({ id, source }: { id: DeckId; source: Question[] }) {
           title={i18n.t('premium.done')}
           body={i18n.t('premium.more', { title, count: premium.total - source.length })}
         >
-          <PaywallButton deck={premium} afterPreview />
+          <PaywallButton
+            deck={premium}
+            entry={{ source: 'preview_completed', round: previous ?? round }}
+          />
           <Button
             icon='refresh'
             label={i18n.t('premium.replay')}
-            onPress={() => start(source.length)}
+            onPress={() => {
+              replay.current = true
+              start(source.length)
+            }}
           />
           <HomeButton />
         </Message>
@@ -165,11 +175,17 @@ function Session({ id, source }: { id: DeckId; source: Question[] }) {
             label={i18n.t('replay')}
             onPress={() => {
               tick()
+              replay.current = true
               setRound(undefined)
             }}
           />
         )}
-        {!access.full(id) && activity.games % 3 === 0 && <PaywallButton deck={offerFor(id)} />}
+        {!access.full(id) && activity.games % 3 === 0 && (
+          <PaywallButton
+            deck={offerFor(id)}
+            entry={{ source: 'game_completed', round: previous ?? round }}
+          />
+        )}
         <HomeButton />
       </Message>
     )

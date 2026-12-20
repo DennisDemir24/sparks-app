@@ -9,6 +9,7 @@ import { Access, canResume, freeAccess } from './access'
 export type DeckId = Category | PremiumId | 'favorites' | CustomDeck['id']
 export type Round = {
   id: DeckId
+  gameKey?: string // Local random seed for matching a resumed round. Never sent.
   order: number[]
   index: number
   played?: number[]

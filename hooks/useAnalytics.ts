@@ -9,6 +9,7 @@ export function useAnalytics() {
     createAnalytics({
       storage: AsyncStorage,
       newId: uuid.v4,
+      gameId: uuid.v5,
       platform: Platform.OS,
       development: __DEV__,
       token: __DEV__
@@ -52,6 +53,9 @@ export function useAnalytics() {
     busy,
     error,
     configured: analytics.configured,
+    gameplay: analytics.gameplay,
+    paywall: analytics.paywall,
+    newGameKey: analytics.newGameKey,
     update: (value: boolean) => sync(value ? 'enable' : 'disable'),
   }
 }

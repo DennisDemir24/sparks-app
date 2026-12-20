@@ -128,7 +128,7 @@ export default function DeckEditor() {
   if (!existing && !canCreateDeck) {
     return (
       <Message title={i18n.t('plan.moreDecks')} body={i18n.t('plan.customLimit')}>
-        <PaywallButton />
+        <PaywallButton entry={{ source: 'custom_editor' }} />
         <Button icon='arrow-back' label={i18n.t('back')} onPress={close} />
       </Message>
     )

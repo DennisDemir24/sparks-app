@@ -7,6 +7,7 @@ import type { DeckId } from '@/data/progress'
 import { Category } from '@/data/questions'
 import type { PremiumDeck } from '@/data/premium'
 import { useSparks } from '@/hooks/useSparks'
+import type { PaywallSession } from '@/services/paywall'
 import { Artwork, Cover } from '../UI/Artwork'
 import { Button } from '../UI/Controls'
 import { colors, fonts, tints } from '../UI/theme'
@@ -16,6 +17,7 @@ type Props = {
   id: DeckId
   title: string
   available: number
+  hasAdultCards: boolean
   cover?: Cover
   color?: Category
   start: (count: number) => void
@@ -47,17 +49,17 @@ export function PreviewPicker({ deck, start }: { deck: PremiumDeck; start: () =>
           label={i18n.t('premium.start', { count: deck.preview.length })}
           onPress={start}
         />
-        <PaywallButton deck={deck} />
+        <PaywallButton deck={deck} entry={{ source: 'preview_picker', deck: deck.id }} />
       </View>
     </ScrollView>
   )
 }
 
-export function RoundPicker({ id, title, available, cover, color, start }: Props) {
-  const { i18n, tick, access } = useSparks()
+export function RoundPicker({ id, title, available, hasAdultCards, cover, color, start }: Props) {
+  const { i18n, tick, access, openPaywall } = useSparks()
   const full = access.full(id)
   const offer = offerFor(id)
-  const [showPlans, setShowPlans] = useState(false)
+  const [session, setSession] = useState<PaywallSession | null>(null)
   const options = roundOptions(offer?.total ?? available)
   const [selected, setSelected] = useState(full ? (options[1] ?? options[0]) : options[0])
   const accent = color ? tints[color][0] : colors.peach
@@ -96,8 +98,17 @@ export function RoundPicker({ id, title, available, cover, color, start }: Props
               }
               onPress={() => {
                 tick()
-                if (locked) setShowPlans(true)
-                else setSelected(option)
+                if (!locked || option.name === 'quick') {
+                  setSelected(option)
+                  return
+                }
+                setSession(
+                  openPaywall(
+                    hasAdultCards
+                      ? { source: 'private' }
+                      : { source: 'locked_length', deck: id, length: option.name },
+                  ),
+                )
               }}
               style={({ pressed }) => [
                 styles.option,
@@ -127,11 +138,11 @@ export function RoundPicker({ id, title, available, cover, color, start }: Props
           <Button
             icon='diamond-outline'
             label={i18n.t('plan.unlock', { count: offer.total - available })}
-            onPress={() => setShowPlans(true)}
+            onPress={() => setSession(openPaywall({ source: 'unlock_deck', deck: id }))}
           />
         )}
       </View>
-      {showPlans && <Paywall deck={offer} dismiss={() => setShowPlans(false)} />}
+      {session && <Paywall deck={offer} session={session} dismiss={() => setSession(null)} />}
     </ScrollView>
   )
 }

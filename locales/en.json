@@ -131,7 +131,7 @@
   "hideAdult": "Hide 18+ content",
   "device": "On this device",
   "analyticsTitle": "Help improve Sparks",
-  "analyticsInfo": "Share when you open Sparks, your platform and a random installation ID with PostHog in the EU. Turning this off stops sharing and removes the ID from this device.",
+  "analyticsInfo": "Share how you use Sparks with PostHog in the EU. This includes app opens, games, deck choices, daily questions, favorites, deck creation, previews, locked features and how you interact with upgrade offers. We include your platform, language and random IDs. Names, card text, answers and 18+ decks stay private. Turn this off to stop sharing and clear your installation ID.",
   "analyticsPreview": "Local preview only. Nothing is sent. You'll need to opt in again when PostHog is connected.",
   "analyticsError": "Sparks couldn't confirm your saved preference. Sharing is paused for this session.",
   "analyticsDisable": "Turn off and clear ID",

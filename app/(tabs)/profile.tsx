@@ -91,7 +91,7 @@ export default function Profile() {
               {i18n.t('plan.testing', { title: i18n.t(`categories.${access.plan}.title`) })}
             </Text>
           )}
-          {access.plan !== 'plus' && <PaywallButton />}
+          {access.plan !== 'plus' && <PaywallButton entry={{ source: 'profile' }} />}
           {__DEV__ && access.plan !== 'free' && (
             <>
               <Text style={styles.caption}>{i18n.t('plan.temporary')}</Text>
