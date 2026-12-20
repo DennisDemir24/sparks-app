@@ -38,7 +38,14 @@
             "backgroundColor": "#000000"
           }
         }
-      ]
+      ],
+      "expo-localization",
+      "expo-notifications",
+      ["expo-media-library", {
+        "photosPermission": false,
+        "savePhotosPermission": "Save Sparks cards you choose to your photo library.",
+        "granularPermissions": []
+      }]
     ],
     "experiments": {
       "typedRoutes": true,
