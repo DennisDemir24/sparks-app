@@ -7,6 +7,21 @@ import { categories, decks, questionsById } from '../data/questions'
 import { cardText } from '../locales/cardText'
 import translations from '../locales/questions.sv.json'
 
+test('the first-launch tour survives language changes and stays closed for returning players', () => {
+  const fresh = initialPlayer('en')
+  assert.equal(fresh.settings.tourComplete, false)
+  fresh.settings.language = 'sv'
+  const reload = () => restorePlayer(JSON.parse(JSON.stringify(fresh)), initialPlayer('en'))
+  assert.equal(reload().settings.tourComplete, false)
+  fresh.settings.tourComplete = true
+  assert.equal(reload().settings.tourComplete, true)
+  assert.equal(reload().settings.language, 'sv')
+  const legacy = JSON.parse(JSON.stringify(fresh))
+  delete legacy.settings.tourComplete
+  assert.equal(restorePlayer(legacy, initialPlayer('en')).settings.tourComplete, true)
+  assert.equal(restorePlayer({}, initialPlayer('en')).settings.tourComplete, false)
+})
+
 test('the library has at least 500 unique bilingual cards with stable positive IDs', () => {
   const cards = Object.values(decks).flat()
   assert.ok(cards.length >= 500)

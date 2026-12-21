@@ -6,8 +6,15 @@ import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { SparksProvider } from '@/hooks/useSparks'
+import { SparksProvider, useSparks } from '@/hooks/useSparks'
+import { WelcomeTour } from '@/components/Onboarding/WelcomeTour'
 import { colors } from '@/components/UI/theme'
+
+function FirstLaunch() {
+  const { settings, update } = useSparks()
+  if (settings.tourComplete) return null
+  return <WelcomeTour onClose={() => update({ tourComplete: true })} />
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -24,6 +31,7 @@ export default function RootLayout() {
           <Stack
             screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
           />
+          <FirstLaunch />
         </SparksProvider>
       )}
     </GestureHandlerRootView>

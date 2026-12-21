@@ -3,15 +3,9 @@ import { ShareCard } from '../UI/ShareCard'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, {
-  FadeInUp,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated'
-import { scheduleOnRN } from 'react-native-worklets'
+import { GestureDetector } from 'react-native-gesture-handler'
+import Animated, { FadeInUp, useReducedMotion } from 'react-native-reanimated'
+import { useCardSwipe } from '@/hooks/useCardSwipe'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Category, Question } from '@/data/questions'
 import { useSparks } from '@/hooks/useSparks'
@@ -19,6 +13,8 @@ import { useSparks } from '@/hooks/useSparks'
 import { Artwork, Cover } from '../UI/Artwork'
 import { Button } from '../UI/Controls'
 import { colors, fonts, tints } from '../UI/theme'
+
+const cardEntrance = FadeInUp.duration(190)
 
 type Props = {
   cover?: Cover
@@ -43,92 +39,55 @@ export function QuestionCard({
   const insets = useSafeAreaInsets()
   const cardHeight = Math.max(300, Math.min(524, height - insets.top - insets.bottom - 287))
   const last = index + 1 === total
-  const offset = useSharedValue(0)
-  const leaving = useSharedValue(false)
   const reduced = useReducedMotion() || settings.reduced
-  const threshold = Math.min(width * 0.21, 100)
-
-  function advance(direction: number) {
-    'worklet'
-    if (leaving.get() || (direction < 0 && !index)) return
-    leaving.set(true)
-    offset.set(
-      withTiming(-direction * Math.min(width, 550), { duration: reduced ? 0 : 185 }, (finished) => {
-        if (finished) scheduleOnRN(move, direction)
-      }),
-    )
-  }
-
-  const pan = Gesture.Pan()
-    .activeOffsetX([-12, 12])
-    .failOffsetY([-14, 14])
-    .onUpdate((event) => {
-      if (!leaving.get()) {
-        const x = event.translationX
-        offset.set(!index && x > 0 ? x * 0.13 : x)
-      }
-    })
-    .onEnd((event) => {
-      if (Math.abs(event.translationX) >= threshold || Math.abs(event.velocityX) > 750) {
-        advance(event.translationX < 0 ? 1 : -1)
-      }
-    })
-    .onFinalize(() => {
-      if (!leaving.get()) offset.set(withTiming(0, { duration: 130 }))
-    })
-
-  const drag = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: offset.get() },
-      { rotate: `${reduced ? 0 : offset.get() * 0.035}deg` },
-    ],
-    opacity: 1 - Math.min(1, Math.abs(offset.get()) / Math.min(width, 500)),
-  }))
+  const { pan, drag, advance } = useCardSwipe(index, width, reduced, move)
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.stack}>
         {index + 2 < total && <View style={[styles.layer, styles.bottom]} />}
         {!last && <View style={styles.layer} />}
-        <GestureDetector gesture={pan} touchAction='pan-y'>
-          <Animated.View entering={reduced ? undefined : FadeInUp.duration(190)} style={drag}>
-            <LinearGradient colors={tints[color]} style={[styles.card, { minHeight: cardHeight }]}>
-              <View style={styles.top}>
-                <Text style={styles.count}>
-                  {index + 1} / {total}
-                </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <ShareCard light question={question} cover={cover} color={color} />
-                  <Pressable
-                    accessibilityRole='button'
-                    accessibilityState={{ selected: saved }}
-                    accessibilityLabel={i18n.t(saved ? 'remove' : 'save')}
-                    onPress={() => {
-                      tick()
-                      toggle(question.id)
-                    }}
-                    style={({ pressed }) => [styles.heart, pressed && { opacity: 0.6 }]}
-                  >
-                    <Ionicons
-                      name={saved ? 'heart' : 'heart-outline'}
-                      color={saved ? '#AF153F' : colors.ink}
-                      size={26}
-                    />
-                  </Pressable>
+        <Animated.View entering={reduced ? undefined : cardEntrance}>
+          <GestureDetector gesture={pan} touchAction='pan-y'>
+            <Animated.View style={drag}>
+              <LinearGradient colors={tints[color]} style={[styles.card, { minHeight: cardHeight }]}>
+                <View style={styles.top}>
+                  <Text style={styles.count}>
+                    {index + 1} / {total}
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ShareCard light question={question} cover={cover} color={color} />
+                    <Pressable
+                      accessibilityRole='button'
+                      accessibilityState={{ selected: saved }}
+                      accessibilityLabel={i18n.t(saved ? 'remove' : 'save')}
+                      onPress={() => {
+                        tick()
+                        toggle(question.id)
+                      }}
+                      style={({ pressed }) => [styles.heart, pressed && { opacity: 0.6 }]}
+                    >
+                      <Ionicons
+                        name={saved ? 'heart' : 'heart-outline'}
+                        color={saved ? '#AF153F' : colors.ink}
+                        size={26}
+                      />
+                    </Pressable>
+                  </View>
                 </View>
-              </View>
-              <View style={styles.inner}>
-                <Artwork id={cover} size={cardHeight * 0.245} />
-                <Text
-                  accessibilityLiveRegion='polite'
-                  style={[styles.text, { fontSize: width < 380 ? 24 : width < 470 ? 28 : 33 }]}
-                >
-                  {cardText(question)}
-                </Text>
-              </View>
-            </LinearGradient>
-          </Animated.View>
-        </GestureDetector>
+                <View style={styles.inner}>
+                  <Artwork id={cover} size={cardHeight * 0.245} />
+                  <Text
+                    accessibilityLiveRegion='polite'
+                    style={[styles.text, { fontSize: width < 380 ? 24 : width < 470 ? 28 : 33 }]}
+                  >
+                    {cardText(question)}
+                  </Text>
+                </View>
+              </LinearGradient>
+            </Animated.View>
+          </GestureDetector>
+        </Animated.View>
       </View>
       <View style={styles.controls}>
         <Button

@@ -7,7 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "sparks",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
@@ -18,7 +17,6 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -41,11 +39,19 @@
       ],
       "expo-localization",
       "expo-notifications",
-      ["expo-media-library", {
-        "photosPermission": false,
-        "savePhotosPermission": "Save Sparks cards you choose to your photo library.",
-        "granularPermissions": []
-      }]
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Save Sparks cards you choose to your photo library.",
+          "granularPermissions": []
+        }
+      ],
+      "expo-font",
+      "expo-image",
+      "expo-sharing",
+      "expo-web-browser",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

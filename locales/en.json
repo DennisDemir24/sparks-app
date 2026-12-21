@@ -1,4 +1,28 @@
 {
+  "tour": {
+    "replay": "How to play",
+    "skip": "Skip intro",
+    "again": "Try the cards again",
+    "browse": "Browse all decks",
+    "welcome": {
+      "title": "Small cards.",
+      "accent": "Big stories.",
+      "body": "A conversation game for two or more. Gather around one phone and see where a single question takes you.",
+      "action": "Try a card"
+    },
+    "practice": {
+      "title": "Your",
+      "accent": "turn.",
+      "body": "Read the card aloud and take turns answering. Swipe left for the next card or right to go back. You can always pass.",
+      "action": "Pick a deck"
+    },
+    "choose": {
+      "title": "Pick a",
+      "accent": "mood.",
+      "body": "Choose a deck and try a free round of 10 cards. There’s no timer, so stay with a question as long as you like.",
+      "action": "Open deck"
+    }
+  },
   "categories": {
     "first-date": {
       "title": "First Date",
