@@ -1,4 +1,28 @@
 {
+  "tour": {
+    "replay": "Så spelar du",
+    "skip": "Hoppa över",
+    "again": "Prova korten igen",
+    "browse": "Se alla kortlekar",
+    "welcome": {
+      "title": "Små kort.",
+      "accent": "Stora samtal.",
+      "body": "Ett samtalsspel för två eller fler. Samlas runt en enda mobil och se vart en fråga kan leda er.",
+      "action": "Prova ett kort"
+    },
+    "practice": {
+      "title": "Din",
+      "accent": "tur.",
+      "body": "Läs kortet högt och turas om att svara. Svep åt vänster för nästa kort eller åt höger för att gå tillbaka. Det är alltid okej att passa.",
+      "action": "Välj kortlek"
+    },
+    "choose": {
+      "title": "Vad är du",
+      "accent": "sugen på?",
+      "body": "Välj en kortlek och prova en gratis omgång med 10 kort. Ta er tid och stanna vid en fråga så länge ni vill.",
+      "action": "Öppna kortleken"
+    }
+  },
   "categories": {
     "first-date": {
       "title": "Första dejten",

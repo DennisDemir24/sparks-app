@@ -16,6 +16,7 @@ export type Round = {
   cycle?: number[] // IDs dealt since the last time this deck ran out of cards
 }
 export type Settings = {
+  tourComplete: boolean
   reminder?: number
   language: 'en' | 'sv'
   withWhom?: (typeof company)[number]
@@ -37,6 +38,7 @@ export type Player = {
 export function initialPlayer(language: Settings['language']): Player {
   return {
     settings: {
+      tourComplete: false,
       language,
       name: '',
       avatar: 'icebreakers',
@@ -89,6 +91,8 @@ export function restorePlayer(
 ): Player {
   const settings = { ...defaults.settings }
   const raw = data?.settings
+  // Profiles saved before the tour existed belong to returning players.
+  settings.tourComplete = typeof raw?.tourComplete === 'boolean' ? raw.tourComplete : !!raw
   if (raw) {
     if ([9, 14, 19, 21].includes(raw.reminder ?? -1)) settings.reminder = raw.reminder
     settings.mood = moods.find((value) => value === raw.mood)

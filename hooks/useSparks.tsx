@@ -109,7 +109,11 @@ export function SparksProvider({ children }: PropsWithChildren) {
       const value = await AsyncStorage.getItem(key)
       const old = value === null ? await AsyncStorage.getItem(legacy) : null
       const restored = restorePlayer(
-        value ? JSON.parse(value) : { favorites: old ? JSON.parse(old) : [] },
+        value
+          ? JSON.parse(value)
+          : old
+            ? { settings: { ...defaults.settings, tourComplete: true }, favorites: JSON.parse(old) }
+            : defaults,
         defaults,
       )
       if (!active) return

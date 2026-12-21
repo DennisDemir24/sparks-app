@@ -3,6 +3,9 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
+    "analytics:deploy": "node analytics/install.mjs",
+    "analytics:preview": "node analytics/preview.mjs",
+    "analytics:test": "node --test analytics/*.test.mjs",
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",

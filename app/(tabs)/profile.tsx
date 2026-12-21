@@ -21,6 +21,7 @@ import { categories } from '@/data/questions'
 import { useSparks } from '@/hooks/useSparks'
 import { Button } from '@/components/UI/Controls'
 import { PaywallButton } from '@/components/Game/Paywall'
+import { WelcomeTour } from '@/components/Onboarding/WelcomeTour'
 
 const switches = [
   ['haptics', 'haptics', 'phone-portrait-outline'],
@@ -31,6 +32,7 @@ const switches = [
 export default function Profile() {
   const { i18n, settings, update, forget, reset, access, tryPlan, analytics } = useSparks()
   const [dialog, setDialog] = useState<'clear' | 'deleteAll' | null>(null)
+  const [tour, setTour] = useState(false)
   return (
     <SafeAreaView edges={['top']} style={styles.page}>
       <ScrollView
@@ -99,6 +101,11 @@ export default function Profile() {
             </>
           )}
         </View>
+        <Button
+          icon='help-circle-outline'
+          label={i18n.t('tour.replay')}
+          onPress={() => setTour(true)}
+        />
         <Progress />
         <Text style={styles.heading}>{i18n.t('preferences')}</Text>
         <View style={styles.box}>
@@ -213,6 +220,7 @@ export default function Profile() {
           />
         )}
       </ScrollView>
+      {tour && <WelcomeTour onClose={() => setTour(false)} />}
     </SafeAreaView>
   )
 }

@@ -27,6 +27,8 @@ You can start developing by editing the files inside the **app** directory. This
 
 ## Optional PostHog analytics
 
+For the three reporting dashboards, see [Phase 4 setup and metric definitions](analytics/README.md). Run `npm run analytics:preview` for an offline example using synthetic data.
+
 Sparks runs without a PostHog account. In development, open **Profile → On this device → Help improve Sparks**. With no development token, turning this on prints a local preview in the console. No request or installation ID is created. Connecting a project requires a fresh opt-in. Release builds hide the switch without a validly formatted production token.
 
 ### Connect a test project
